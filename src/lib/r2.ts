@@ -30,8 +30,9 @@ function bucket(): string {
 }
 
 export const r2Store: VideoStore = {
-  presignGet: (key, expiresIn) => getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket(), Key: key }), { expiresIn }),
-  presignPut: (key, contentType, expiresIn) =>
+  // async so config errors become rejected promises the caller can catch, not synchronous throws.
+  presignGet: async (key, expiresIn) => getSignedUrl(s3(), new GetObjectCommand({ Bucket: bucket(), Key: key }), { expiresIn }),
+  presignPut: async (key, contentType, expiresIn) =>
     getSignedUrl(s3(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: contentType }), { expiresIn }),
   delete: async (key) => {
     await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));

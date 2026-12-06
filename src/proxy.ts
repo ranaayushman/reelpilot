@@ -5,6 +5,9 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PREFIXES = ["/login", "/auth/", "/api/ingest", "/api/worker/", "/api/cron/", "/api/uploads/presign"];
 
 export async function proxy(request: NextRequest) {
+  // Local preview only (see devAuthEmail in lib/auth.ts).
+  if (process.env.NODE_ENV === "development" && process.env.DEV_AUTH_EMAIL) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

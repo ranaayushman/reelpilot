@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
-import { ActionButton, buttonClass } from "@/components/ActionButton";
+import { ActionButton } from "@/components/ActionButton";
+import { buttonClass } from "@/components/button";
 import { Icon } from "@/components/Icon";
 import { getDb } from "@/db";
 import { igAccounts } from "@/db/schema";

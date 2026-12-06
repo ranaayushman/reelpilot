@@ -1,0 +1,47 @@
+name: Send reels to Reelpilot
+
+on:
+  push:
+    branches: [main]
+    paths: ["inbox/**/post.json"]
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: "Folder to send, e.g. inbox/2026-12-08-placement-ep3"
+        required: true
+
+concurrency:
+  group: reelpilot-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find new or changed reels
+        id: find
+        run: |
+          if [ -n "${{ github.event.inputs.folder }}" ]; then
+            echo "folders=${{ github.event.inputs.folder }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            FILES=$(git ls-files 'inbox/**/post.json')
+          else
+            FILES=$(git diff --name-only "$BEFORE" "${{ github.sha }}" -- 'inbox/**/post.json')
+          fi
+          FOLDERS=$(echo "$FILES" | xargs -r -n1 dirname | sort -u | tr '\n' ' ')
+          echo "folders=$FOLDERS" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to Reelpilot as drafts
+        if: steps.find.outputs.folders != ''
+        env:
+          REELPILOT_URL: ${{ vars.REELPILOT_URL }}
+          REELPILOT_API_KEY: ${{ secrets.REELPILOT_API_KEY }}
+        run: node scripts/ingest.mjs ${{ steps.find.outputs.folders }}

@@ -180,7 +180,7 @@ function History({ events }: { events: PostEvent[] }) {
             <li key={e.id} className="relative pb-4 pl-5">
               <span className="absolute top-2 -left-[3.5px] size-1.5 rounded-full bg-muted" aria-hidden />
               <p className="text-[15px]">{e.message}</p>
-              <p className="text-xs text-muted tnum">
+              <p className="text-xs text-muted">
                 {fmtDateTime(e.createdAt)}, by {e.actor === "user" ? "you" : e.actor === "ingest" ? "GitHub inbox" : e.actor}
                 {e.detail && typeof e.detail === "object" && "error" in e.detail ? ` (${String((e.detail as { error: unknown }).error)})` : ""}
               </p>

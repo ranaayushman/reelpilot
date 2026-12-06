@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { ActionState } from "@/app/(app)/actions";
-import { buttonClass } from "./ActionButton";
+import { buttonClass } from "./button";
 import { Icon } from "./Icon";
 
 export function NewKeyForm({ action }: { action: (prev: ActionState, fd: FormData) => Promise<ActionState> }) {

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import type { ActionState } from "@/app/(app)/actions";
-import { buttonClass } from "./ActionButton";
+import { buttonClass } from "./button";
 import { Icon } from "./Icon";
 
 interface AccountOption {
@@ -190,7 +190,7 @@ export function PostForm({
             <label htmlFor="caption" className="text-sm font-medium">
               Caption
             </label>
-            <span className={`text-xs tnum ${caption.length > 2200 || hashtags > 30 ? "text-bad" : "text-muted"}`}>
+            <span className={`text-xs ${caption.length > 2200 || hashtags > 30 ? "text-bad" : "text-muted"}`}>
               {caption.length}/2200 characters, {hashtags}/30 hashtags
             </span>
           </div>

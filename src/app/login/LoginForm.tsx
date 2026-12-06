@@ -2,7 +2,7 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { useState } from "react";
-import { buttonClass } from "@/components/ActionButton";
+import { buttonClass } from "@/components/button";
 import { Icon } from "@/components/Icon";
 
 export function LoginForm({ appUrl }: { appUrl: string }) {

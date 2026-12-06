@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ActionButton, buttonClass } from "@/components/ActionButton";
+import { ActionButton } from "@/components/ActionButton";
+import { buttonClass } from "@/components/button";
 import { Icon } from "@/components/Icon";
 import { StatusMark } from "@/components/StatusMark";
 import type { Post } from "@/db/schema";
@@ -91,8 +92,8 @@ export default async function SchedulePage() {
             <ul className="divide-y divide-line">
               {data.published.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
-                  <span className="w-36 shrink-0 text-sm text-muted tnum">{p.publishedAt ? fmtDateTime(p.publishedAt) : ""}</span>
-                  <Link href={`/posts/${p.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">
+                  <span className="w-full shrink-0 text-sm text-muted sm:w-40">{p.publishedAt ? fmtDateTime(p.publishedAt) : ""}</span>
+                  <Link href={`/posts/${p.id}`} className="min-w-0 flex-1 font-medium hover:underline sm:truncate">
                     {postTitle(p)}
                   </Link>
                   <StatusMark status={p.status} dryRun={p.dryRun} />
@@ -165,22 +166,24 @@ function ReviewRow({ post, account }: { post: Post; account?: string }) {
   const problems = post.status === "draft" ? approvalProblems(post) : [];
   return (
     <li>
-      <Link href={`/posts/${post.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-paper/60">
+      <Link href={`/posts/${post.id}`} className="flex flex-col gap-2 px-4 py-3 hover:bg-paper/60 sm:flex-row sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 truncate font-medium">
+          <p className="flex items-center gap-2 font-medium">
             {post.source === "github" ? <Icon name="github" className="size-3.5 text-muted" label="From GitHub inbox" /> : null}
-            {postTitle(post)}
+            <span className="min-w-0 truncate">{postTitle(post)}</span>
           </p>
           <p className={`text-sm ${post.status === "failed" ? "text-bad" : "text-muted"}`}>
             {post.status === "failed"
               ? post.failureReason
               : problems.length
-                ? `Before approving: ${problems.join(" ").toLowerCase()}`
+                ? `Before approving: ${problems.map((x) => x.replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase())).join(", ")}.`
                 : `Ready to approve${post.scheduledAt ? ` for ${fmtDateTime(post.scheduledAt)}` : ""}${account ? ` on ${account}` : ""}.`}
           </p>
         </div>
-        <StatusMark status={post.status} />
-        <span className="text-sm font-semibold text-accent-ink">Review</span>
+        <div className="flex items-center gap-4">
+          <StatusMark status={post.status} />
+          <span className="text-sm font-semibold text-accent-ink">Review</span>
+        </div>
       </Link>
     </li>
   );
@@ -193,15 +196,20 @@ function RailRow({ post, now, account }: { post: Post; now: Date; account?: stri
     <li className="relative -ml-px">
       <Link href={`/posts/${post.id}`} className="group flex items-start gap-5 py-3 pl-5 hover:bg-surface/70">
         <span className="absolute top-[22px] -left-[5px] size-2 rounded-full bg-ink" aria-hidden />
-        <span className="w-16 shrink-0 text-[22px] leading-none font-semibold tnum">{fmtTime(at)}</span>
+        <span className="w-14 shrink-0 text-[22px] leading-none font-semibold sm:w-16">{fmtTime(at)}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium group-hover:underline">{postTitle(post)}</p>
+          <p className="line-clamp-2 font-medium group-hover:underline sm:line-clamp-1">{postTitle(post)}</p>
           <p className="text-sm text-muted">
             {account ? `${account}. ` : ""}
             {overdue ? "Due now. The worker picks it up on its next check." : post.status === "approved" ? `Publishes ${relative(at, now)}.` : "Publishing now."}
           </p>
+          <div className="mt-1 sm:hidden">
+            <StatusMark status={post.status} />
+          </div>
         </div>
-        <StatusMark status={post.status} />
+        <div className="hidden sm:block">
+          <StatusMark status={post.status} />
+        </div>
       </Link>
     </li>
   );
