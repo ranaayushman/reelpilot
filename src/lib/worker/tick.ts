@@ -113,7 +113,9 @@ async function processPost(deps: WorkerDeps, initial: Post, now: Date): Promise<
   if (account.status === "needs_reauth" && !dryRun) {
     return fail(deps, post, "The Instagram account needs to be reconnected. Reconnect it on the Accounts page.");
   }
-  if (!post.videoR2Key) return fail(deps, post, "The post has no video.");
+  // Only needed before the container exists; after publishing the video is deleted.
+  const videoKey = post.videoR2Key;
+  if (!videoKey && !post.containerId && post.status !== "processing") return fail(deps, post, "The post has no video.");
 
   let token: string;
   try {
@@ -146,7 +148,8 @@ async function processPost(deps: WorkerDeps, initial: Post, now: Date): Promise<
     // ---- uploading -> processing (create the container exactly once)
     if (post.status === "uploading") {
       if (!post.containerId) {
-        const videoUrl = await deps.videos.presignGet(post.videoR2Key, VIDEO_URL_TTL_SECONDS);
+        if (!videoKey) return fail(deps, post, "The post has no video.");
+        const videoUrl = await deps.videos.presignGet(videoKey, VIDEO_URL_TTL_SECONDS);
         const container = await meta.createReelContainer({
           igUserId: account.igUserId,
           token,
