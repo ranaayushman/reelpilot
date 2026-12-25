@@ -1,4 +1,5 @@
 import { LoginForm } from "./LoginForm";
+import { appUrl } from "@/lib/url";
 
 const ERRORS: Record<string, string> = {
   not_allowed: "That email isn't on this app's allowlist (ALLOWED_EMAILS).",
@@ -13,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <h1 className="text-[28px] font-bold tracking-tight">Reelpilot</h1>
         <p className="mt-1 mb-8 text-muted">Schedule reels. Nothing posts without your approval.</p>
         {error && ERRORS[error] ? <p className="mb-5 rounded-md border border-bad/30 bg-surface p-3 text-sm text-bad">{ERRORS[error]}</p> : null}
-        <LoginForm appUrl={process.env.APP_URL ?? ""} />
+        <LoginForm appUrl={appUrl()} />
       </div>
     </main>
   );

@@ -17,89 +17,73 @@ publishes it at that time through the official Instagram API, then posts the fir
 - **Approval is enforced three times:** the `transition()` function (only a user can leave draft), a database CHECK
   constraint (no approved/uploading/processing/published row without `approved_at` and `approved_by`), and the worker's
   query. Editing an approved post sends it back to draft.
-- **The worker** (`src/lib/worker/tick.ts`) runs every 5 minutes via an Upstash QStash schedule. It claims due posts with
+- **The worker** (`src/lib/worker/tick.ts`) runs every 5 minutes, triggered by Supabase pg_cron. It claims due posts with
   `FOR UPDATE SKIP LOCKED` plus a 4-minute lease, saves Instagram's container id before anything else, and never calls
   `media_publish` twice: if a publish response is lost, the next tick asks Instagram for the container status and
   records `PUBLISHED` instead of retrying. Transient errors back off 5/10/20 minutes, then fail.
 - **Tokens** are AES-256-GCM encrypted (`src/lib/crypto.ts`) and refreshed daily by a Vercel cron when under 20 days left.
-- **Videos** go straight from the browser (or GitHub Action) to a private R2 bucket via presigned URLs. Instagram gets a
-  2-hour presigned GET. The file is deleted after publishing (kept in dry runs).
+- **Videos** go straight from the browser (or GitHub Action) to a private Supabase Storage bucket via signed URLs
+  (50 MB per file on the free plan). Instagram gets a 2-hour signed download URL. The file is deleted after publishing
+  (kept in dry runs). Set `STORAGE_DRIVER=r2` to use Cloudflare R2 for bigger files.
 - **Dry run** (`DRY_RUN=true`, the default) swaps in a fake Instagram client. Every step and log entry still happens.
 
 ## Stack
 
-Next.js 16 (App Router), Supabase Postgres + Auth (magic link, email allowlist), Drizzle ORM, Cloudflare R2,
-Upstash QStash, Vercel (Hobby). Instagram API with Instagram Login (Business Login for Instagram).
+Next.js 16 (App Router) on Vercel Hobby, Supabase (Postgres, Auth with magic link and an email allowlist, Storage for
+videos, pg_cron for the 5-minute worker), Drizzle ORM. Instagram API with Instagram Login (Business Login for Instagram).
+Two accounts in total besides Meta: Supabase and Vercel.
 
 ## Setup
 
-You need: a Vercel account, a Supabase project, a Cloudflare account with R2, an Upstash account, and a Meta developer app.
-Copy `.env.example` to see every variable.
-
 ### 1. Supabase
 
-1. Create a project. From **Project settings, API** copy the URL and anon key into `NEXT_PUBLIC_SUPABASE_URL` and
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-2. From **Connect** copy the **transaction pooler** connection string (port 6543) into `DATABASE_URL`.
-3. **Authentication, URL configuration:** set Site URL to your app URL and add `https://<your-app>/auth/callback` as a
-   redirect URL.
-4. Run the migrations from your machine:
-   ```bash
-   npm install
-   DATABASE_URL="postgres://..." npm run db:migrate
-   ```
-   This creates the tables and turns on row-level security, so the public anon key can't read them.
+1. Create a project (region close to you, e.g. Mumbai).
+2. **SQL Editor:** paste `supabase/01_schema.sql` and Run. It creates the tables, turns on row-level security, and makes a
+   private `videos` bucket.
+3. **Project settings, API keys:** you need the project URL, the publishable (anon) key and the secret (service_role) key.
+4. **Connect:** copy the **Transaction pooler** string (port 6543) and put your database password in it.
+5. **Authentication, URL configuration:** after the Vercel deploy, set Site URL to the app URL and add
+   `https://<your-app>/auth/callback` to the redirect URLs.
 
-### 2. Cloudflare R2
-
-1. Create a bucket, e.g. `reelpilot-videos`. Keep it private.
-2. Create an R2 API token with **Object Read & Write** on that bucket only. Fill the `R2_*` variables.
-3. Bucket **Settings, CORS policy** (needed for browser uploads):
-   ```json
-   [{ "AllowedOrigins": ["https://<your-app>", "http://localhost:3000"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["Content-Type"], "MaxAgeSeconds": 3600 }]
-   ```
-
-### 3. Meta app (Instagram)
+### 2. Meta app (Instagram)
 
 1. At developers.facebook.com create an app and add the **Instagram** product, choosing **API setup with Instagram login**.
-2. Copy the **Instagram app ID** and **Instagram app secret** (not the Facebook app ID) into `INSTAGRAM_APP_ID` and
-   `INSTAGRAM_APP_SECRET`.
+2. Copy the **Instagram app ID** and **Instagram app secret** (not the Facebook app ID).
 3. Under Business login settings, add the redirect URI `https://<your-app>/api/auth/instagram/callback`.
+   `/api/health` on the deployed app shows the exact value.
 4. **App roles, Roles:** add your Instagram account as an **Instagram tester**, then accept the invite in the Instagram
    app (Settings, Website permissions, Apps and websites, Tester invites).
-5. Your Instagram account must be a professional account (Business or Creator).
+5. The Instagram account must be a professional account (Business or Creator).
 
-Standard Access is enough for accounts you own or test with. Other people's accounts need Advanced Access (App Review
-and Business Verification), which is milestone 3.
+Standard Access covers accounts you own or test with. Other people's accounts need Advanced Access (App Review and
+Business Verification), which is milestone 3.
 
-### 4. Vercel
+### 3. Vercel
 
-1. Import this repo. Add every variable from `.env.example`. Generate secrets with:
+1. Import this repo. Add the variables from `.env.example`. Generate the two secrets with:
    ```bash
    openssl rand -base64 32   # TOKEN_ENC_KEY
    openssl rand -hex 32      # CRON_SECRET
    ```
-   Back up `TOKEN_ENC_KEY` somewhere safe. If you lose it, every connected account has to reconnect.
-2. Deploy. `vercel.json` registers the daily token-refresh cron (Hobby allows once a day).
+   Back up `TOKEN_ENC_KEY`. If you lose it, every connected account has to reconnect.
+2. Deploy, then open `https://<your-app>/api/health`. `"ok": true` means every variable is set and the database answers.
+   `vercel.json` registers the daily token-refresh cron.
 
-### 5. Upstash QStash (the 5-minute worker)
+### 4. The 5-minute worker
 
-1. In the QStash console create a **schedule**: destination `https://<your-app>/api/worker/tick`, method POST,
-   cron `*/5 * * * *`.
-2. Copy the current and next **signing keys** into `QSTASH_CURRENT_SIGNING_KEY` and `QSTASH_NEXT_SIGNING_KEY`, then redeploy.
+In Supabase **SQL Editor**, open `supabase/02_worker_schedule.sql`, replace the app URL and `CRON_SECRET` placeholders,
+and Run. Supabase then calls `/api/worker/tick` every 5 minutes; the secret is kept in Supabase Vault.
 
-288 calls a day, within QStash's free tier of 1,000 messages a day (retries count as messages).
-
-### 6. First run
+### 5. First run
 
 1. Sign in with an email from `ALLOWED_EMAILS`.
 2. **Accounts:** connect Instagram.
 3. **New post:** upload a short test reel, set a time 5 minutes out, save, approve.
 4. Watch it move through Processing to Published (dry run). The History section logs each step.
-5. When that works, set `DRY_RUN=false`, redeploy, and do one real post. Then use **Copy to a new draft** on the dry-run
-   post if you want to send the same reel for real.
+5. When that works, set `DRY_RUN=false`, redeploy, and do one real post. Use **Copy to a new draft** on the dry-run post
+   to send the same reel for real.
 
-### 7. GitHub inbox (optional)
+### 6. GitHub inbox (optional)
 
 See `inbox-template/README.md`. Create an API key on the **API keys** page and set up a private `reelpilot-inbox` repo.
 Reels pushed there arrive as drafts; the key can't approve anything.

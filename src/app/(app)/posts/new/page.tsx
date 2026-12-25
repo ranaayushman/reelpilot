@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { igAccounts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { TZ } from "@/lib/format";
+import { MAX_VIDEO_BYTES } from "@/lib/r2";
 import { createPostAction } from "../../actions";
 
 export default async function NewPostPage() {
@@ -23,6 +24,7 @@ export default async function NewPostPage() {
         action={createPostAction}
         submitLabel="Save draft"
         timezoneLabel={TZ === "Asia/Kolkata" ? "IST" : TZ}
+        maxVideoMb={Math.round(MAX_VIDEO_BYTES / 1024 / 1024)}
         accounts={accounts.map((a) => ({
           id: a.id,
           label: `@${a.username ?? a.igUserId}${a.status === "needs_reauth" ? " (reconnect needed)" : ""}`,

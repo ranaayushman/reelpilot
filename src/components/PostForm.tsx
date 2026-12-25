@@ -30,7 +30,6 @@ type Upload =
   | { state: "done"; key: string; bytes: number; name: string; previewUrl: string }
   | { state: "error"; message: string };
 
-const MAX_BYTES = 300 * 1024 * 1024;
 
 function toLocalInput(iso: string) {
   const d = new Date(iso);
@@ -58,6 +57,7 @@ export function PostForm({
   submitLabel,
   locked,
   timezoneLabel,
+  maxVideoMb = 50,
 }: {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   accounts: AccountOption[];
@@ -65,7 +65,9 @@ export function PostForm({
   submitLabel: string;
   locked?: string;
   timezoneLabel: string;
+  maxVideoMb?: number;
 }) {
+  const MAX_BYTES = maxVideoMb * 1024 * 1024;
   const [state, formAction, pending] = useActionState(action, undefined);
   const [caption, setCaption] = useState(initial.caption ?? "");
   const [when, setWhen] = useState("");
@@ -91,7 +93,7 @@ export function PostForm({
       return;
     }
     if (file.size > MAX_BYTES) {
-      setUpload({ state: "error", message: "That file is over 300 MB." });
+      setUpload({ state: "error", message: `That file is over ${maxVideoMb} MB. Export it at a lower bitrate (8–10 Mbps is plenty for a reel).` });
       return;
     }
     setUpload({ state: "uploading", progress: 0, name: file.name });
@@ -101,18 +103,18 @@ export function PostForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fileName: file.name, contentType: file.type, size: file.size }),
       });
-      const presign = (await res.json()) as { key?: string; url?: string; error?: string };
+      const presign = (await res.json()) as { key?: string; url?: string; headers?: Record<string, string>; error?: string };
       if (!res.ok || !presign.url || !presign.key) throw new Error(presign.error ?? "Could not start the upload.");
 
       await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open("PUT", presign.url!);
-        xhr.setRequestHeader("Content-Type", file.type);
+        for (const [k, v] of Object.entries(presign.headers ?? { "Content-Type": file.type })) xhr.setRequestHeader(k, v);
         xhr.upload.onprogress = (e) => {
           if (e.lengthComputable) setUpload({ state: "uploading", progress: e.loaded / e.total, name: file.name });
         };
         xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error(`Storage rejected the upload (HTTP ${xhr.status}).`)));
-        xhr.onerror = () => reject(new Error("Upload failed. If this is the first upload, check the R2 bucket's CORS settings."));
+        xhr.onerror = () => reject(new Error("Upload failed (network error). Check your connection and try again."));
         xhr.send(file);
       });
       setUpload({ state: "done", key: presign.key, bytes: file.size, name: file.name, previewUrl: URL.createObjectURL(file) });
@@ -170,7 +172,7 @@ export function PostForm({
             ) : null}
             {upload.state === "done" ? <p className="mt-2 text-sm text-ok">Uploaded {upload.name}. Save to keep it.</p> : null}
             {upload.state === "error" ? <p className="mt-2 text-sm text-bad">{upload.message}</p> : null}
-            <p className="mt-2 text-xs text-muted">MP4 or MOV, 9:16, 3 to 90 seconds works best for reels.</p>
+            <p className="mt-2 text-xs text-muted">MP4 or MOV up to {maxVideoMb} MB. 9:16, 3 to 90 seconds works best for reels.</p>
           </div>
         ) : null}
       </div>

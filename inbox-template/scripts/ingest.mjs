@@ -34,7 +34,7 @@ for (const folder of process.argv.slice(2)) {
     // 2. Upload the video straight to storage
     const putRes = await fetch(presign.url, {
       method: "PUT",
-      headers: { "Content-Type": contentType },
+      headers: presign.headers ?? { "Content-Type": contentType },
       body: await readFile(videoPath),
     });
     if (!putRes.ok) throw new Error(`upload: HTTP ${putRes.status}`);

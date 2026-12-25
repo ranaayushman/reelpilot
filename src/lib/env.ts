@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const schema = z.object({
-  APP_URL: z.string().url(),
+  APP_URL: z.string().url().optional(),
   APP_TIMEZONE: z.string().default("Asia/Kolkata"),
   ALLOWED_EMAILS: z.string().min(1),
   DRY_RUN: z.enum(["true", "false"]).default("true"),
@@ -16,13 +16,8 @@ const schema = z.object({
   INSTAGRAM_APP_SECRET: z.string().min(1),
   META_API_VERSION: z.string().default("v25.0"),
 
-  R2_ACCOUNT_ID: z.string().min(1),
-  R2_ACCESS_KEY_ID: z.string().min(1),
-  R2_SECRET_ACCESS_KEY: z.string().min(1),
-  R2_BUCKET: z.string().min(1),
-
-  QSTASH_CURRENT_SIGNING_KEY: z.string().min(1),
-  QSTASH_NEXT_SIGNING_KEY: z.string().min(1),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  STORAGE_BUCKET: z.string().default("videos"),
   CRON_SECRET: z.string().min(16),
 });
 

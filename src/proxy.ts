@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Paths reachable without a dashboard session. Machine endpoints authenticate themselves. */
-const PUBLIC_PREFIXES = ["/login", "/auth/", "/api/ingest", "/api/worker/", "/api/cron/", "/api/uploads/presign"];
+const PUBLIC_PREFIXES = ["/login", "/auth/", "/api/health", "/api/ingest", "/api/worker/", "/api/cron/", "/api/uploads/presign"];
 
 export async function proxy(request: NextRequest) {
   // Local preview only (see devAuthEmail in lib/auth.ts).

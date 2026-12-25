@@ -1,4 +1,5 @@
 import { classifyGraphError } from "./real";
+import { appUrl } from "@/lib/url";
 
 /**
  * Business Login for Instagram. Checked against developers.facebook.com, Dec 2026.
@@ -13,7 +14,7 @@ export const SCOPES = [
 ];
 
 export function redirectUri(): string {
-  return `${process.env.APP_URL}/api/auth/instagram/callback`;
+  return `${appUrl()}/api/auth/instagram/callback`;
 }
 
 export function authorizeUrl(state: string): string {

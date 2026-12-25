@@ -16,9 +16,10 @@ export async function POST(request: Request) {
 
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Expected an MP4 or MOV under 300 MB", issues: parsed.error.issues }, { status: 400 });
+    const mb = Math.round(MAX_VIDEO_BYTES / 1024 / 1024);
+    return NextResponse.json({ error: `Expected an MP4 or MOV under ${mb} MB`, issues: parsed.error.issues }, { status: 400 });
   }
   const key = videoKeyFor(user.id, parsed.data.fileName);
-  const url = await r2Store.presignPut(key, parsed.data.contentType, 15 * 60);
-  return NextResponse.json({ key, url, expiresInSeconds: 900 });
+  const { url, headers } = await r2Store.presignPut(key, parsed.data.contentType, 15 * 60);
+  return NextResponse.json({ key, url, headers });
 }

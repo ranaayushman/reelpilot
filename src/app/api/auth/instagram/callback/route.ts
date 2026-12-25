@@ -6,14 +6,15 @@ import { igAccounts } from "@/db/schema";
 import { currentUser } from "@/lib/auth";
 import { encryptToken, safeEqual } from "@/lib/crypto";
 import { exchangeCode } from "@/lib/meta/oauth";
+import { appUrl } from "@/lib/url";
 
 function back(query: string) {
-  return NextResponse.redirect(`${process.env.APP_URL}/accounts?${query}`);
+  return NextResponse.redirect(`${appUrl()}/accounts?${query}`);
 }
 
 export async function GET(request: Request) {
   const user = await currentUser();
-  if (!user) return NextResponse.redirect(`${process.env.APP_URL}/login`);
+  if (!user) return NextResponse.redirect(`${appUrl()}/login`);
 
   const url = new URL(request.url);
   const jar = await cookies();

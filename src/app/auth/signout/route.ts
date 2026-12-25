@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
+import { appUrl } from "@/lib/url";
 
-export async function POST(request: Request) {
+export async function POST() {
   const supabase = await supabaseServer();
   await supabase.auth.signOut();
-  return NextResponse.redirect(`${process.env.APP_URL ?? new URL(request.url).origin}/login`, { status: 303 });
+  return NextResponse.redirect(`${appUrl()}/login`, { status: 303 });
 }

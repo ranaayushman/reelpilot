@@ -57,7 +57,8 @@ export function memoryVideos(): VideoStore & { deleted: string[] } {
   return {
     deleted,
     presignGet: async (key) => `https://r2.example/${key}?sig=x`,
-    presignPut: async (key) => `https://r2.example/${key}?put=x`,
+    presignPut: async (key) => ({ url: `https://r2.example/${key}?put=x`, headers: {} }),
+    maxBytes: 50 * 1024 * 1024,
     delete: async (key) => {
       deleted.push(key);
     },

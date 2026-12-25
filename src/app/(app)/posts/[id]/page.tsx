@@ -10,7 +10,7 @@ import { fmtBytes, fmtDateTime, relative, TZ } from "@/lib/format";
 import { approvalProblems } from "@/lib/posts/service";
 import { DELETABLE, EDITABLE, STATUS_INFO } from "@/lib/posts/state";
 import { postDetail, postTitle } from "@/lib/queries";
-import { r2Store } from "@/lib/r2";
+import { MAX_VIDEO_BYTES, r2Store } from "@/lib/r2";
 import { approveAction, deleteAction, duplicateAction, retryAction, unapproveAction, updatePostAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +58,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         submitLabel={post.status === "approved" ? "Save changes (removes approval)" : "Save changes"}
         locked={lockReason}
         timezoneLabel={TZ === "Asia/Kolkata" ? "IST" : TZ}
+        maxVideoMb={Math.round(MAX_VIDEO_BYTES / 1024 / 1024)}
         accounts={accounts.map((a) => ({
           id: a.id,
           label: `@${a.username ?? a.igUserId}${a.status === "needs_reauth" ? " (reconnect needed)" : ""}`,

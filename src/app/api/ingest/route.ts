@@ -6,6 +6,7 @@ import { igAccounts, posts } from "@/db/schema";
 import { userFromApiKey } from "@/lib/auth";
 import { logEvent } from "@/lib/posts/service";
 import { keyBelongsTo } from "@/lib/r2";
+import { appUrl } from "@/lib/url";
 
 const body = z.object({
   videoKey: z.string().min(1),
@@ -71,5 +72,5 @@ export async function POST(request: Request) {
   await logEvent(db, post.id, "ingest", "Arrived from GitHub inbox as a draft. Review and approve to schedule.", {
     sourceRef: input.sourceRef,
   });
-  return NextResponse.json({ id: post.id, status: post.status, url: `${process.env.APP_URL}/posts/${post.id}` }, { status: 201 });
+  return NextResponse.json({ id: post.id, status: post.status, url: `${appUrl()}/posts/${post.id}` }, { status: 201 });
 }
